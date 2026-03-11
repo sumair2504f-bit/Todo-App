@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Task Master</title>
+    <!-- Using Google Fonts for better typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --background: #f8fafc;
+            --surface: #ffffff;
+            --text-main: #1e293b;
+            --text-secondary: #64748b;
+            --border: #e2e8f0;
+            --danger: #ef4444;
+            --success: #22c55e;
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --radius: 12px;
+            --transition: all 0.2s ease;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--background);
+            color: var(--text-main);
+            line-height: 1.5;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            padding: 2rem 1rem;
+        }
+
+        /* Container */
+        .app-container {
+            width: 100%;
+            max-width: 550px;
+            background: var(--surface);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-md);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        header {
+            padding: 2rem;
+            border-bottom: 1px solid var(--border);
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            color: white;
+        }
+
+        h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .date-display {
+            font-size: 0.875rem;
+            opacity: 0.9;
+            font-weight: 500;
+        }
+
+        /* Stats Bar */
+        .stats-bar {
+            display: flex;
+            justify-content: space-between;
+            padding: 1rem 2rem;
+            background-color: #f1f5f9;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .stats-item span {
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        /* Input Area */
+        .input-group {
+            padding: 1.5rem 2rem;
+            display: flex;
+            gap: 10px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: var(--transition);
+            outline: none;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+
+        .btn-add {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 0 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-add:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-1px);
+        }
+
+        /* Task List */
+        .task-list {
+            list-style: none;
+            padding: 0;
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            padding: 1rem 2rem;
+            border-bottom: 1px solid var(--border);
+            transition: background-color 0.2s;
+            animation: slideIn 0.3s ease forwards;
+            gap: 1rem;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .task-item:hover {
+            background-color: #f8fafc;
+        }
+
+        .task-item.dragging {
+            opacity: 0.5;
+            background-color: #e2e8f0;
+        }
+
+        /* Checkbox */
+        .custom-checkbox {
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border: 2px solid var(--border);
+            border-radius: 50%;
+            cursor: pointer;
+            position: relative;
+            flex-shrink: 0;
+            transition: var(--transition);
+        }
+
+        .custom-checkbox:checked {
+            background-color: var(--success);
+            border-color: var(--success);
+        }
+
+        .custom-checkbox:checked::after {
+            content: '✓';
+            color: white;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 14px;
+        }
+
+        /* Task Content */
+        .task-content {
+            flex: 1;
+            font-size: 1rem;
+            transition: var(--transition);
+            word-break: break-word;
+        }
+
+        .task-item.completed .task-content {
+            text-decoration: line-through;
+            color: var(--text-secondary);
+        }
+
+        /* Edit Input */
+        .edit-input {
+            flex: 1;
+            padding: 0.5rem;
+            font-size: 1rem;
+            border: 2px solid var(--primary);
+            border-radius: 4px;
+            outline: none;
+        }
+
+        /* Actions */
+        .actions {
+            display: flex;
+            gap: 0.5rem;
+            opacity: 0; /* Hidden by default on desktop */
+            transition: opacity 0.2s;
+        }
+
+        .task-item:hover .actions {
+            opacity: 1;
+        }
+
+        /* Always show actions on mobile */
+        @media (max-width: 600px) {
+            .actions {
+                opacity: 1;
+            }
+            .task-item {
+                padding: 1rem;
+            }
+        }
+
+        .btn-icon {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 6px;
+            color: var(--text-secondary);
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-edit:hover {
+            background-color: #e0e7ff;
+            color: var(--primary);
+        }
+
+        .btn-delete:hover {
+            background-color: #fee2e2;
+            color: var(--danger);
+        }
+
+        /* Empty State */
+        .empty-state {
+            padding: 3rem;
+            text-align: center;
+            color: var(--text-secondary);
+            display: none;
+        }
+        
+        .empty-state.visible {
+            display: block;
+        }
+
+        .empty-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            display: block;
+        }
+
+        /* Toast Notification */
+        .toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+
+        .toast {
+            background-color: #1e293b;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            margin-top: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            animation: slideUp 0.3s ease, fadeOut 0.3s ease 2.7s forwards;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        @keyframes fadeOut {
+            to { opacity: 0; visibility: hidden; }
+        }
+
+        /* SVG Icons sizing */
+        svg {
+            width: 18px;
+            height: 18px;
+            fill: currentColor;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <header>
+            <h1>Task Master</h1>
+            <div class="date-display" id="dateDisplay">Loading date...</div>
+        </header>
+
+        <div class="stats-bar">
+            <div class="stats-item">Total Tasks: <span id="totalCount">0</span></div>
+            <div class="stats-item">Completed: <span id="completedCount">0</span></div>
+            <div class="stats-item">Pending: <span id="pendingCount">0</span></div>
+        </div>
+
+        <div class="input-group">
+            <input type="text" id="taskInput" placeholder="What needs to be done?" autocomplete="off">
+            <button class="btn-add" id="addBtn">
+                <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+                Add
+            </button>
+        </div>
+
+        <ul class="task-list" id="taskList">
+            <!-- Tasks will appear here -->
+        </ul>
+
+        <div class="empty-state" id="emptyState">
+            <span class="empty-icon">📝</span>
+            <h3>No tasks yet</h3>
+            <p>Add a task above to get started!</p>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        // State Management
+        let todos = JSON.parse(localStorage.getItem('todos')) || [];
+        
+        // DOM Elements
+        const taskInput = document.getElementById('taskInput');
+        const addBtn = document.getElementById('addBtn');
+        const taskList = document.getElementById('taskList');
+        const emptyState = document.getElementById('emptyState');
+        const dateDisplay = document.getElementById('dateDisplay');
+        const toastContainer = document.getElementById('toastContainer');
+        
+        // Stats Elements
+        const totalCountEl = document.getElementById('totalCount');
+        const completedCountEl = document.getElementById('completedCount');
+        const pendingCountEl = document.getElementById('pendingCount');
+
+        // Initialization
+        document.addEventListener('DOMContentLoaded', () => {
+            updateDate();
+            renderTodos();
+        });
+
+        // Event Listeners
+        addBtn.addEventListener('click', addTodo);
+        
+        taskInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addTodo();
+        });
+
+        // --- Core Functions ---
+
+        // 1. Create
+        function addTodo() {
+            const text = taskInput.value.trim();
+            if (text === '') {
+                showToast('Please enter a task', 'error');
+                return;
+            }
+
+            const newTodo = {
+                id: Date.now(),
+                text: text,
+                completed: false
+            };
+
+            todos.unshift(newTodo); // Add to top
+            saveTodos();
+            renderTodos();
+            taskInput.value = '';
+            showToast('Task added successfully');
+        }
+
+        // 2. Read (Render)
+        function renderTodos() {
+            taskList.innerHTML = '';
+            
+            if (todos.length === 0) {
+                emptyState.classList.add('visible');
+            } else {
+                emptyState.classList.remove('visible');
+            }
+
+            todos.forEach(todo => {
+                const li = document.createElement('li');
+                li.className = `task-item ${todo.completed ? 'completed' : ''}`;
+                li.setAttribute('draggable', 'true');
+                li.dataset.id = todo.id;
+
+                li.innerHTML = `
+                    <input type="checkbox" class="custom-checkbox" 
+                        ${todo.completed ? 'checked' : ''} 
+                        onchange="toggleComplete(${todo.id})">
+                    
+                    <span class="task-content">${escapeHtml(todo.text)}</span>
+                    
+                    <div class="actions">
+                        <button class="btn-icon btn-edit" onclick="enableEdit(${todo.id})" title="Edit">
+                            <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+                        </button>
+                        <button class="btn-icon btn-delete" onclick="deleteTodo(${todo.id})" title="Delete">
+                            <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                        </button>
+                    </div>
+                `;
+
+                // Drag Events
+                li.addEventListener('dragstart', handleDragStart);
+                li.addEventListener('dragover', handleDragOver);
+                li.addEventListener('drop', handleDrop);
+                li.addEventListener('dragend', handleDragEnd);
+
+                taskList.appendChild(li);
+            });
+
+            updateStats();
+        }
+
+        // 3. Update (Toggle Complete)
+        window.toggleComplete = function(id) {
+            todos = todos.map(todo => {
+                if (todo.id === id) {
+                    return { ...todo, completed: !todo.completed };
+                }
+                return todo;
+            });
+            saveTodos();
+            renderTodos();
+        }
+
+        // 3b. Update (Edit Text)
+        window.enableEdit = function(id) {
+            const li = document.querySelector(`li[data-id='${id}']`);
+            const span = li.querySelector('.task-content');
+            const currentText = todos.find(t => t.id === id).text;
+
+            // Create input element
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'edit-input';
+            input.value = currentText;
+            
+            // Replace span with input
+            li.replaceChild(input, span);
+            input.focus();
+
+            // Save on blur or Enter key
+            const saveEdit = () => {
+                const newText = input.value.trim();
+                if (newText) {
+                    updateTodoText(id, newText);
+                } else {
+                    renderTodos(); // Revert if empty
+                }
+            };
+
+            input.addEventListener('blur', saveEdit);
+            input.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    input.blur();
+                }
+            });
+        }
+
+        function updateTodoText(id, newText) {
+            todos = todos.map(todo => {
+                if (todo.id === id) return { ...todo, text: newText };
+                return todo;
+            });
+            saveTodos();
+            renderTodos();
+            showToast('Task updated');
+        }
+
+        // 4. Delete
+        window.deleteTodo = function(id) {
+            if(confirm('Are you sure you want to delete this task?')) {
+                todos = todos.filter(todo => todo.id !== id);
+                saveTodos();
+                renderTodos();
+                showToast('Task deleted');
+            }
+        }
+
+        // --- Helper Functions ---
+
+        function saveTodos() {
+            localStorage.setItem('todos', JSON.stringify(todos));
+        }
+
+        function updateStats() {
+            const total = todos.length;
+            const completed = todos.filter(t => t.completed).length;
+            const pending = total - completed;
+
+            totalCountEl.textContent = total;
+            completedCountEl.textContent = completed;
+            pendingCountEl.textContent = pending;
+        }
+
+        function updateDate() {
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            const today = new Date();
+            dateDisplay.textContent = today.toLocaleDateString('en-US', options);
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // --- Toast Notification ---
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            
+            // Icon based on type
+            const icon = type === 'success' ? '✓' : '⚠️';
+            
+            toast.innerHTML = `<span>${icon}</span> ${message}`;
+            toastContainer.appendChild(toast);
+
+            // Remove from DOM after animation
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        }
+
+        // --- Drag and Drop Logic ---
+        let dragSrcEl = null;
+
+        function handleDragStart(e) {
+            dragSrcEl = this;
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/html', this.innerHTML);
+            this.classList.add('dragging');
+        }
+
+        function handleDragOver(e) {
+            if (e.preventDefault) e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            return false;
+        }
+
+        function handleDrop(e) {
+            if (e.stopPropagation) e.stopPropagation();
+
+            if (dragSrcEl !== this) {
+                // Get IDs
+                const srcId = parseInt(dragSrcEl.dataset.id);
+                const targetId = parseInt(this.dataset.id);
+
+                // Reorder array
+                const srcIndex = todos.findIndex(t => t.id === srcId);
+                const targetIndex = todos.findIndex(t => t.id === targetId);
+
+                // Move item
+                const [movedItem] = todos.splice(srcIndex, 1);
+                todos.splice(targetIndex, 0, movedItem);
+
+                saveTodos();
+                renderTodos();
+            }
+            return false;
+        }
+
+        function handleDragEnd() {
+            this.classList.remove('dragging');
+        }
+
+    </script>
+</body>
+</html>
